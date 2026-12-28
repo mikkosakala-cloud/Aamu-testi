@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <title>VST Laskuri – Roof RF &amp; ICIF</title>
+
+  <!-- iOS PWA / Koti-valikko -asetukset -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VST Laskuri" />
+  <meta name="theme-color" content="#0f172a" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" id="apple-icon" href="./icon.svg" />
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --safe-top: env(safe-area-inset-top, 16px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: calc(var(--safe-top) + 12px) 16px calc(var(--safe-bottom) + 24px);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      background: #0b1120;
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      border: 1px solid var(--card-border);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 10px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+
+    .card-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input, select {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .result-box {
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.14), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      padding: 14px;
+      margin-top: 8px;
+    }
+
+    .result-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .result-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .result-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .result-unit {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      padding: 6px 0;
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .metric-row span:first-child {
+      color: var(--muted);
+    }
+
+    .metric-row span:last-child {
+      font-weight: 700;
+    }
+
+    .delta-neg {
+      color: var(--warn);
+    }
+
+    .delta-pos {
+      color: var(--ok);
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #082f49;
+    }
+
+    .btn-secondary {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--card-border);
+    }
+
+    .log-item {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+    }
+
+    .log-head {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .log-meta {
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .install-tip {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px dashed var(--card-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    footer {
+      margin-top: 18px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>VST Laskuri</h1>
+        <div style="font-size: 0.76rem; color: var(--muted);">Roof RF &amp; ICIF • Offline PWA</div>
+      </div>
+      <span class="badge" id="offline-status">Offline-valmis</span>
+    </header>
+
+    <div class="install-tip" id="install-banner">
+      <strong>iPhone-asennus:</strong> Avaa tämä sivu Safarissa, napauta <strong>Jaa</strong>-kuvaketta ja valitse <strong>Lisää Koti-valikkoon</strong>.
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="roof">Roof RF</button>
+      <button class="tab-btn" data-tab="icif">ICIF</button>
+      <button class="tab-btn" data-tab="log">Loki (<span id="log-count">0</span>)</button>
+    </div>
+
+    <!-- PANEL 1: ROOF RF EXPIRATION ABILITY -->
+    <section class="panel active" id="panel-roof">
+      <div class="card">
+        <h2 class="card-title">Roof RF Expiration Ability</h2>
+        <p class="card-sub">AMR 01 (10.5281/zenodo.21486711) • Uloshengityksen ekvivalenttivirtaus = 0,85 × FEV1</p>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="fev1-today">Aamun FEV1 (L)</label>
+            <input type="number" id="fev1-today" step="0.05" min="0.5" max="10" value="4.40" />
+          </div>
+          <div class="field">
+            <label for="fev1-base">Vertailu-FEV1 (L)</label>
+            <input type="number" id="fev1-base" step="0.05" min="0.5" max="10" value="4.60" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="vt-target">Tavoite-Vt (L)</label>
+            <input type="number" id="vt-target" step="0.05" min="0.3" max="6" value="2.60" />
+          </div>
+          <div class="field">
+            <label for="timing-mode">Ajoitustapa</label>
+            <select id="timing-mode">
+              <option value="ie">I:E-suhde (1 : E)</option>
+              <option value="te">Uloshengitysaika Te (s)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2" id="ie-inputs">
+          <div class="field">
+            <label for="ie-exp">Uloshengityksen suhde (E)</label>
+            <input type="number" id="ie-exp" step="0.1" min="0.5" max="5" value="1.5" />
+          </div>
+          <div class="field">
+            <label>Hengityssuhde I:E</label>
+            <input type="text" id="ie-display" value="1 : 1.5 (Te 60 %)" disabled />
+          </div>
+        </div>
+
+        <div class="grid-2" id="te-inputs" style="display: none;">
+          <div class="field">
+            <label for="te-sec">Uloshengitysaika Te (s)</label>
+            <input type="number" id="te-sec" step="0.05" min="0.2" max="10" value="0.90" />
+          </div>
+          <div class="field">
+            <label for="ti-sec">Sisäänhengitysaika Ti (s)</label>
+            <input type="number" id="ti-sec" step="0.05" min="0.2" max="10" value="0.60" />
+          </div>
+        </div>
+
+        <div class="result-box">
+          <div class="result-main">
+            <span class="result-label">Päivän taajuuskatto (Roof RF)</span>
+            <div>
+              <span class="result-value" id="roof-rf-val">51.8</span>
+              <span class="result-unit">krt/min</span>
+            </div>
+          </div>
+          <div class="metric-row">
+            <span>Ekvivalenttivirtaus (0,85 × FEV1)</span>
+            <span id="eq-flow-val">3.74 L/s</span>
+          </div>
+          <div class="metric-row">
+            <span>Minimikesto uloshengitykselle (Te min)</span>
+            <span id="te-min-val">0.70 s</span>
+          </div>
+          <div class="metric-row">
+            <span>Vertailupäivän katto (Baseline)</span>
+            <span id="base-rf-val">54.1 krt/min</span>
+          </div>
+          <div class="metric-row">
+            <span>Muutos kattoon (tavoite-Vt pidetään)</span>
+            <span id="rf-delta-val" class="delta-neg">-2.3 krt/min</span>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="save-roof-btn">Tallenna Roof RF -mittaus lokiin</button>
+      </div>
+    </section>
+
+    <!-- PANEL 2: ICIF -->
+    <section class="panel" id="panel-icif">
+      <div class="card">
+        <h2 class="card-title">ICIF-indeksi (FIV / FEV1)</h2>
+        <p class="card-sub">Prior-art (10.5281/zenodo.19691514) • Tulkitaan suhteessa morfologiseen tavoitetilavuuteen</p>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="fiv-val">FIV (L)</label>
+            <input type="number" id="fiv-val" step="0.05" min="0.5" max="12" value="4.85" />
+          </div>
+          <div class="field">
+            <label for="fev1-icif">FEV1 (L)</label>
+            <input type="number" id="fev1-icif" step="0.05" min="0.5" max="12" value="4.40" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="morph-target">Morfologinen tavoitetilavuus (L)</label>
+          <input type="number" id="morph-target" step="0.05" min="1.0" max="12" value="5.00" />
+        </div>
+
+        <div class="result-box">
+          <div class="result-main">
+            <span class="result-label">ICIF-suhdeluku</span>
+            <div>
+              <span class="result-value" id="icif-ratio-val">1.10</span>
+              <span class="result-unit">FIV/FEV1</span>
+            </div>
+          </div>
+          <div class="metric-row">
+            <span>FIV suhteessa morfologiseen tavoitteeseen</span>
+            <span id="fiv-pct-val">97.0 %</span>
+          </div>
+          <div class="metric-row">
+            <span>FEV1 suhteessa morfologiseen tavoitteeseen</span>
+            <span id="fev1-pct-val">88.0 %</span>
+          </div>
+          <div class="metric-row">
+            <span>Tilavuusero (FIV − FEV1)</span>
+            <span id="vol-diff-val">+0.45 L</span>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="save-icif-btn">Tallenna ICIF-mittaus lokiin</button>
+      </div>
+    </section>
+
+    <!-- PANEL 3: LOG -->
+    <section class="panel" id="panel-log">
+      <div class="card">
+        <h2 class="card-title">Paikallinen mittausloki</h2>
+        <p class="card-sub">Tiedot tallennetaan vain tämän laitteen selaimen muistiin.</p>
+        <div id="log-list"></div>
+        <button class="btn btn-secondary" id="export-csv-btn">Kopioi loki CSV-muodossa</button>
+        <button class="btn btn-secondary" id="clear-log-btn" style="color: var(--danger);">Tyhjennä loki</button>
+      </div>
+    </section>
+
+    <footer>
+      This is for informational purposes only. For medical advice or diagnosis, consult a professional. AI responses may include mistakes.
+    </footer>
+  </div>
+
+  <script>
+    // Luo PNG-ikoni lennossa Apple Touch Iconia varten (iOS vaatii PNG:n)
+    (function generateAppleTouchIcon() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 180, 180);
+        grad.addColorStop(0, '#0f172a');
+        grad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 180, 180);
+
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.arc(90, 90, 58, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(44, 100);
+        ctx.bezierCurveTo(60, 100, 65, 64, 79, 64);
+        ctx.bezierCurveTo(93, 64, 96, 116, 110, 116);
+        ctx.bezierCurveTo(122, 116, 128, 86, 138, 86);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 16px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('VST', 90, 152);
+
+        const link = document.getElementById('apple-icon');
+        if (link) link.href = canvas.toDataURL('image/png');
+      } catch (e) {}
+    })();
+
+    // Piilota asennusohje, jos sovellus on jo avattu Koti-valikosta
+    if (window.navigator.standalone === true) {
+      const banner = document.getElementById('install-banner');
+      if (banner) banner.style.display = 'none';
+    }
+
+    // Rekisteröi Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // Välilehdet
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Roof RF -laskenta
+    const fev1TodayEl = document.getElementById('fev1-today');
+    const fev1BaseEl = document.getElementById('fev1-base');
+    const vtTargetEl = document.getElementById('vt-target');
+    const timingModeEl = document.getElementById('timing-mode');
+    const ieExpEl = document.getElementById('ie-exp');
+    const ieDisplayEl = document.getElementById('ie-display');
+    const teSecEl = document.getElementById('te-sec');
+    const tiSecEl = document.getElementById('ti-sec');
+
+    function calcRoof() {
+      const fev1 = Math.max(0.1, parseFloat(fev1TodayEl.value) || 0);
+      const fev1Base = Math.max(0.1, parseFloat(fev1BaseEl.value) || 0);
+      const vt = Math.max(0.1, parseFloat(vtTargetEl.value) || 0);
+      const mode = timingModeEl.value;
+
+      const eqFlow = 0.85 * fev1;
+      const eqFlowBase = 0.85 * fev1Base;
+      const teMin = vt / eqFlow;
+      const teMinBase = vt / eqFlowBase;
+
+      let roofRf = 0;
+      let baseRf = 0;
+
+      if (mode === 'ie') {
+        document.getElementById('ie-inputs').style.display = 'grid';
+        document.getElementById('te-inputs').style.display = 'none';
+        const eRatio = Math.max(0.1, parseFloat(ieExpEl.value) || 1);
+        const expFraction = eRatio / (1 + eRatio);
+        ieDisplayEl.value = `1 : ${eRatio.toFixed(1)} (Te ${(expFraction * 100).toFixed(0)} %)`;
+        roofRf = (60 * eqFlow * expFraction) / vt;
+        baseRf = (60 * eqFlowBase * expFraction) / vt;
+      } else {
+        document.getElementById('ie-inputs').style.display = 'none';
+        document.getElementById('te-inputs').style.display = 'grid';
+        const ti = Math.max(0.1, parseFloat(tiSecEl.value) || 0.6);
+        const teUser = Math.max(0.1, parseFloat(teSecEl.value) || 0.9);
+        const teEffective = Math.max(teMin, teUser);
+        const teEffectiveBase = Math.max(teMinBase, teUser);
+        roofRf = 60 / (ti + teEffective);
+        baseRf = 60 / (ti + teEffectiveBase);
+      }
+
+      const delta = roofRf - baseRf;
+      document.getElementById('roof-rf-val').textContent = roofRf.toFixed(1);
+      document.getElementById('eq-flow-val').textContent = eqFlow.toFixed(2) + ' L/s';
+      document.getElementById('te-min-val').textContent = teMin.toFixed(2) + ' s';
+      document.getElementById('base-rf-val').textContent = baseRf.toFixed(1) + ' krt/min';
+
+      const deltaEl = document.getElementById('rf-delta-val');
+      deltaEl.textContent = (delta >= 0 ? '+' : '') + delta.toFixed(1) + ' krt/min';
+      deltaEl.className = delta < -0.05 ? 'delta-neg' : 'delta-pos';
+
+      // Synkronoi FEV1 ICIF-kenttään kätevästi
+      document.getElementById('fev1-icif').value = fev1.toFixed(2);
+      calcIcif();
+    }
+
+    // ICIF-laskenta
+    const fivEl = document.getElementById('fiv-val');
+    const fev1IcifEl = document.getElementById('fev1-icif');
+    const morphEl = document.getElementById('morph-target');
+
+    function calcIcif() {
+      const fiv = Math.max(0.1, parseFloat(fivEl.value) || 0);
+      const fev1 = Math.max(0.1, parseFloat(fev1IcifEl.value) || 0);
+      const morph = Math.max(0.1, parseFloat(morphEl.value) || 0);
+
+      const ratio = fiv / fev1;
+      const fivPct = (fiv / morph) * 100;
+      const fev1Pct = (fev1 / morph) * 100;
+      const diff = fiv - fev1;
+
+      document.getElementById('icif-ratio-val').textContent = ratio.toFixed(2);
+      document.getElementById('fiv-pct-val').textContent = fivPct.toFixed(1) + ' %';
+      document.getElementById('fev1-pct-val').textContent = fev1Pct.toFixed(1) + ' %';
+      document.getElementById('vol-diff-val').textContent = (diff >= 0 ? '+' : '') + diff.toFixed(2) + ' L';
+    }
+
+    [fev1TodayEl, fev1BaseEl, vtTargetEl, timingModeEl, ieExpEl, teSecEl, tiSecEl].forEach((el) => {
+      el.addEventListener('input', calcRoof);
+      el.addEventListener('change', calcRoof);
+    });
+
+    [fivEl, fev1IcifEl, morphEl].forEach((el) => {
+      el.addEventListener('input', calcIcif);
+    });
+
+    // Paikallinen loki
+    const STORAGE_KEY = 'vst_pwa_logs_v1';
+
+    function getLogs() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLog(entry) {
+      const logs = getLogs();
+      logs.unshift(entry);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs.slice(0, 100)));
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const logs = getLogs();
+      document.getElementById('log-count').textContent = logs.length;
+      const list = document.getElementById('log-list');
+      if (!logs.length) {
+        list.innerHTML = '<div class="log-meta" style="margin-bottom: 10px;">Ei tallennettuja mittauksia vielä.</div>';
+        return;
+      }
+      list.innerHTML = logs.map((item) => `
+        <div class="log-item">
+          <div class="log-head">
+            <span>${item.type}</span>
+            <span style="color: var(--accent);">${item.headline}</span>
+          </div>
+          <div class="log-meta">${item.date} • ${item.details}</div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('save-roof-btn').addEventListener('click', () => {
+      const now = new Date().toLocaleString('fi-FI', { dateStyle: 'short', timeStyle: 'short' });
+      saveLog({
+        type: 'Roof RF',
+        date: now,
+        headline: document.getElementById('roof-rf-val').textContent + ' krt/min',
+        details: `FEV1 ${fev1TodayEl.value} L, Vt ${vtTargetEl.value} L, Te min ${document.getElementById('te-min-val').textContent}`
+      });
+    });
+
+    document.getElementById('save-icif-btn').addEventListener('click', () => {
+      const now = new Date().toLocaleString('fi-FI', { dateStyle: 'short', timeStyle: 'short' });
+      saveLog({
+        type: 'ICIF',
+        date: now,
+        headline: document.getElementById('icif-ratio-val').textContent,
+        details: `FIV ${fivEl.value} L (${document.getElementById('fiv-pct-val').textContent}), FEV1 ${fev1IcifEl.value} L (${document.getElementById('fev1-pct-val').textContent})`
+      });
+    });
+
+    document.getElementById('export-csv-btn').addEventListener('click', () => {
+      const logs = getLogs();
+      if (!logs.length) return;
+      const csv = ['Tyyppi;Aika;Tulos;Tiedot']
+        .concat(logs.map((l) => `${l.type};${l.date};${l.headline};"${l.details}"`))
+        .join('\n');
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(csv).then(() => alert('CSV kopioitu leikepöydälle.'));
+      }
+    });
+
+    document.getElementById('clear-log-btn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderLogs();
+    });
+
+    calcRoof();
+    renderLogs();
+  </script>
+</body>
+</html>
